@@ -1,0 +1,19 @@
+name: IdleView
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  IdleView:
+    type: application
+    platform: iOS
+    sources: [IdleView]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jdarkyeka6.idleview
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: IdleView
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
