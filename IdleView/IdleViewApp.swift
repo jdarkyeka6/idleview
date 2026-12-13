@@ -13,6 +13,7 @@ struct Dashboard: View {
     @AppStorage("format24") var format24 = true
     @AppStorage("theme") var theme = "Black"
     @AppStorage("dim") var dim = 0.8
+    @AppStorage("dashboardMode") var mode = "All"
     @State var settings = false
     @State var photo: PhotosPickerItem?
     @State var wallpaper: UIImage?
@@ -27,14 +28,15 @@ struct Dashboard: View {
                     let layout = wide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 24))
                     let minute = floor(t.date.timeIntervalSince1970 / 60)
                     layout {
-                        VStack {
+                        if mode == "Clock" || mode == "All" || night { VStack {
                             Text(t.date.formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.headline)
                             Text(t.date.formatted(.dateTime.hour(format24 ? .twoDigits(amPM: .omitted) : .defaultDigits(amPM: .abbreviated)).minute(.twoDigits)))
                                 .font(.system(size: min(g.size.width * (wide && !night ? 0.21 : 0.3), 160), weight: .light, design: .rounded))
                                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
-                        }.frame(maxWidth: .infinity)
-                        if !night { music.frame(maxWidth: 360) }
-                    }.padding(30).offset(x: shift ? sin(minute)*5 : 0,y: shift ? cos(minute)*5 : 0).opacity(dim)
+                        }.frame(maxWidth: .infinity) }
+                        if !night && (mode == "Music" || mode == "All") { music.frame(maxWidth: 360) }
+                        if !night && mode == "Battery" { batteryPanel }
+                    }.padding(.horizontal, 30).padding(.vertical, 64).offset(x: shift ? sin(minute)*5 : 0,y: shift ? cos(minute)*5 : 0).opacity(dim)
                 }
                 VStack {
                     HStack {
@@ -43,10 +45,11 @@ struct Dashboard: View {
                         Button { settings = true } label: { Image(systemName: "gearshape").font(.title2).padding(8) }.accessibilityLabel("Settings")
                     }
                     Spacer()
-                    TimelineView(.periodic(from: .now, by: 15)) { _ in
+                    if !night { Picker("Dashboard", selection: $mode) { ForEach(["Clock", "Music", "Battery", "All"], id: \.self) { Text($0) } }.pickerStyle(.segmented).frame(maxWidth: 420) }
+                    if mode == "All" && !night { TimelineView(.periodic(from: .now, by: 15)) { _ in
                         let level = UIDevice.current.batteryLevel
                         Label(level >= 0 ? "Device  \(Int(level*100))%" : "Battery unavailable", systemImage: "battery.75percent")
-                    }.font(.footnote)
+                    }.font(.footnote) }
                 }.padding(16).opacity(dim)
             }
         }.foregroundStyle(night ? Color.red : Color.white).preferredColorScheme(.dark)
@@ -72,6 +75,24 @@ struct Dashboard: View {
             GeometryReader { g in Image(uiImage: wallpaper).resizable().scaledToFill().frame(width:g.size.width,height:g.size.height).clipped().overlay(.black.opacity(0.45)) }
         } else if theme == "Twilight" { LinearGradient(colors: [.black,.indigo,.purple],startPoint:.topLeading,endPoint:.bottomTrailing) }
         else { Color.black }
+    }
+    var batteryPanel: some View {
+        TimelineView(.periodic(from: .now, by: 5)) { _ in
+            let level = UIDevice.current.batteryLevel
+            let charging = UIDevice.current.batteryState == .charging || UIDevice.current.batteryState == .full
+            VStack(spacing: 12) {
+                ZStack {
+                    Circle().stroke(.white.opacity(0.12), lineWidth: 12)
+                    Circle().trim(from: 0, to: CGFloat(max(0, level))).stroke(charging ? Color.green : Color.white, style: StrokeStyle(lineWidth: 12, lineCap: .round)).rotationEffect(.degrees(-90))
+                    VStack {
+                        Image(systemName: charging ? "bolt.fill" : "battery.75percent").foregroundStyle(charging ? Color.green : Color.white)
+                        Text(level >= 0 ? "\(Int(level * 100))%" : "Unavailable").font(.system(size: 40, weight: .light, design: .rounded)).monospacedDigit()
+                    }
+                }.frame(width: 145, height: 145)
+                Text(UIDevice.current.model).font(.headline)
+                Text(charging ? "Charging" : "Battery").font(.caption).foregroundStyle(.secondary)
+            }
+        }
     }
     var music: some View {
         VStack(spacing: 12) {
